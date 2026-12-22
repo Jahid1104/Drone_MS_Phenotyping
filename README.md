@@ -1,6 +1,6 @@
 # Drone Multispectral Phenotyping Workflow
 
-Scripts for a UAV multispectral analysis, from orthomosaics and plot polygons to plot-level vegetation indices, SPAD decay rate and heat-tolerance classification. Plant pixels are separated from soil, mulch, shadow and blue marker lines with an NDVI and Green-versus-Blue mask. All vegetation indices are calculated per pixel, and mean, median and standard deviation are written per plot. The analysis follows Li et al. (2025), *Smart Agricultural Technology* 11, 100996. In this repository, we used tomato heat stress tolerance as an example (248 genotypes, 516 plots, 4 flights, MicaSense five-band MS camera at 90 ft).
+Scripts for a UAV multispectral analysis, from orthomosaics and plot polygons to plot-level vegetation indices, SPAD decay rate and heat-tolerance classification. Plant pixels are separated from soil, mulch, shadow and blue marker lines with an NDVI and Green-versus-Blue mask. All vegetation indices are calculated per pixel, and mean, median and standard deviation are written per plot.
 
 The workflow runs in two places:
 
