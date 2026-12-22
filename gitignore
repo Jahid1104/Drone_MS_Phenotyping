@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.vscode/
+
+# QGIS
+*.qgz~
+*.qgs~
+*.gpkg-wal
+*.gpkg-shm
+*.aux.xml
+
+# Large imagery (orthomosaics and temporary rasters are not stored in the repository)
+3_Orthomosaics/
+*.tif
+*.tiff
