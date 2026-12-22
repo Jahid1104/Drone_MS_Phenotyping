@@ -122,7 +122,7 @@ The band order of the MicaSense camera as exported by Metashape is Blue, Green, 
 
 1. Project >> New >> Save As `4_Plot_Polygons/MS_F1_90ft.qgz`.
 2. Layer >> Add Layer >> Add Raster Layer >> `3_Orthomosaics/MS_F1_90ft.tif`. Double-click the layer >> Information: check the CRS and pixel size. The CRS must be projected in meters (for NC, UTM 17N, EPSG:32617). Set the project CRS to the same one with the CRS button at the bottom right.
-3. For a natural-color view: Layer Properties >> Symbology >> Render type: Multiband color >> Red band 3, Green band 2, Blue band 1 >> Min/Max: Cumulative count cut, 2 to 98% >> Apply.
+3. For a natural-color view: Layer Properties >> Symbology >> Render type: Multiband color >> Red band 3, Green band 5, Blue band 1 >> Min/Max: Cumulative count cut, 2 to 98% >> Apply.
 4. Type an angle (for example `27`) in the Rotation box of the status bar so the plot rows run straight across the screen. This changes only the view.
 5. Layer >> Create Layer >> New GeoPackage Layer. Database: `4_Plot_Polygons/MS_plots_F1.gpkg`. Table name: `plots`. Geometry type: Polygon. CRS: same as the project. New field: `plot_id`, Text >> Add to Fields List >> OK.
 6. Select `plots` >> click the pencil (Toggle Editing). View >> Toolbars >> check Shape Digitizing Toolbar. Choose Rectangle from 3 points (distance) and draw each plot in three clicks: one corner, the other end of that side along the row, then a point on the far side. Enter the `plot_id` (`001`, `002`, `003a`, `003b`) in the form.
