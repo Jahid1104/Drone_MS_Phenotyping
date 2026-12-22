@@ -38,8 +38,6 @@ Python 3.9 or newer, with the Python extension in VS Code. Steps 3 to 6 need:
 pip install pandas numpy scipy matplotlib seaborn scikit-learn
 ```
 
-`5_Classification.py` needs scikit-learn 1.2 or newer.
-
 ## Folder structure
 
 Create one project folder named `Drone_MS_Phenotyping` (the placeholder paths in the scripts use this spelling). Everything (scripts, input tables, orthomosaics, polygons, results) lives inside it.
