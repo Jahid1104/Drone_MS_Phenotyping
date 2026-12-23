@@ -1,7 +1,7 @@
 """
-Step 3: SPAD decay rate (SDR).
+SPAD decay rate (SDR).
 
-Equation 1 of Li et al. (2025):  SDR_i = (SPAD_i - SPAD_j) / SPAD_j * 100
+Equation: SDR_i = (SPAD_i - SPAD_j) / SPAD_j * 100
 where i is the flight and j is the baseline (first) flight of the same plot.
 A negative SDR is a decline.
 
