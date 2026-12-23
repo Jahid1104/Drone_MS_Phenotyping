@@ -178,7 +178,7 @@ Run `2_SPAD_Decay.py` in VS Code (open the file and use Run Python File, or run 
 python 2_SPAD_Decay.py
 ```
 
-Reads `2_Input/spad.csv`. For each plot and flight the SPAD decay rate is the percent change from flight 1 (equation 1 of Li et al. 2025):
+Reads `2_Input/spad.csv`. For each plot and flight the SPAD decay rate is the percent change from flight 1 using following equation:
 
 ```
 SDR = (SPAD_flight - SPAD_F1) / SPAD_F1 * 100
@@ -215,9 +215,9 @@ python 4_Figures_and_Tests.py
 
 Reads `5_Results/3_Merged/model_data.csv`. Writes to `5_Results/4_Figures_and_Tests/`:
 
-- `fig_spad_sdr_by_class.png`: violin plots of SPAD and SDR by class and flight (Fig. 4 of the paper)
-- `fig_reflectance.png`: mean reflectance of the five bands by class and flight (Fig. 5)
-- `fig_correlations.png`: correlation of every feature with SPAD, of every SIVR with SDR, and of every feature with the heat set index (Fig. 6)
+- `fig_spad_sdr_by_class.png`: violin plots of SPAD and SDR by class and flight
+- `fig_reflectance.png`: mean reflectance of the five bands by class and flight
+- `fig_correlations.png`: correlation of every feature with SPAD, of every SIVR with SDR, and of every feature with the heat set index
 - `tests.csv`: Kruskal-Wallis test per flight and pairwise Mann-Whitney tests with Holm correction
 
 ## Step 6: Classification (`5_Classification.py`)
@@ -244,10 +244,10 @@ Writes to `5_Results/5_Classification/`:
 
 - `stat_selection_<FEATS>.csv`: accuracy and kappa of each set of statistics in Part 1, and which one was chosen (per seed)
 - `model_results_<FEATS>.csv`: OA and kappa per flight, model, feature set and seed, with the statistics used (`stat_set`)
-- `selected_features_<FEATS>.csv`: the features kept by RFE (Table 4 of the paper)
-- `fig_OA_<FEATS>.png`, `fig_kappa_<FEATS>.png`: accuracy and kappa by flight (Fig. 9)
-- `fig_RFE_<FEATS>.png`: RFE cross-validation curves (Fig. 7)
-- `fig_confusion_<FEATS>.png`: confusion matrices of the best RFE model (Fig. 8)
+- `selected_features_<FEATS>.csv`: the features kept by RFE (Table)
+- `fig_OA_<FEATS>.png`, `fig_kappa_<FEATS>.png`: accuracy and kappa by flight (Fig)
+- `fig_RFE_<FEATS>.png`: RFE cross-validation curves (Fig)
+- `fig_confusion_<FEATS>.png`: confusion matrices of the best RFE model (Fig)
 
 ## License
 
