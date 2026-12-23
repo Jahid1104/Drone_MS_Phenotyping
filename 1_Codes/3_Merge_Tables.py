@@ -1,5 +1,5 @@
 """
-Step 4: merge the three tables into one modeling table.
+merge the three tables into one modeling table.
 
 Inputs : 5_Results/1_Zonal_Stats/index_zonalstat.csv   (plot_no, Flight, index_stat columns)
          5_Results/2_SPAD_Decay/spad_decay.csv         (plot_no, Flight, n_plants, SPAD, SDR)
