@@ -1,5 +1,5 @@
 """
-Step 2: plant mask, vegetation indices and zonal statistics per plot.
+Plant mask, vegetation indices and zonal statistics per plot.
 
 Run inside QGIS: Plugins > Python Console > Show Editor > Open Script > Run.
 QGIS ships with numpy and GDAL, so nothing needs to be installed.
@@ -63,7 +63,7 @@ def plot_no(x):
 
 
 def compute_features(b):
-    """b: dict of reflectance arrays B, G, R, RE, NIR. Equations follow Table 3 of Li et al. 2025."""
+    """b: dict of reflectance arrays B, G, R, RE, NIR."""
     B, G, R, RE, NIR = b["B"], b["G"], b["R"], b["RE"], b["NIR"]
     s = R + G + B
     with np.errstate(divide="ignore", invalid="ignore"):
