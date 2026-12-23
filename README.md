@@ -7,7 +7,7 @@ The workflow runs in two places:
 | Where | What runs there |
 | --- | --- |
 | QGIS | Step 1 (plot polygons, by hand) and Step 2 (`1_Zonal_Stats_QGIS.py`, in the QGIS Python console) |
-| Your computer, VS Code | Every other Python script: Steps 3 to 6 |
+| VS Code | Every other Python script: Steps 3 to 6 |
 
 Three tables go into the analysis: `index_zonalstat.csv` (made in Step 2), `spad.csv` (turned into `spad_decay.csv` in Step 3) and `heatsetindex.csv` (fruit set ratio, 0 to 1). Step 4 merges them.
 
