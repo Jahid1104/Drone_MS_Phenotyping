@@ -8,9 +8,11 @@ Inputs : 5_Results/1_Zonal_Stats/index_zonalstat.csv   (plot_no, Flight, index_s
 Output : 5_Results/3_Merged/model_data.csv
 
 What it adds:
-  * <feature>_SIVR : percent change of each feature from the baseline flight (equation 2 of Li et al. 2025)
+  * <feature>_<stat>_SIVR : percent change of every feature statistic from the baseline flight
+    (equation 2 of Li et al. 2025), for example NDVI_mean_SIVR
   * class          : sensitive / medium / tolerant, tertiles of the heat set index
-Sub-plots (001a, 001b) in heatsetindex.csv and plot_meta.csv are averaged into one plot (001).
+If heatsetindex.csv or plot_meta.csv list sub-plots (001a, 001b) as separate rows, they are averaged into one
+plot (001). One row per plot needs no merging.
 Run in VS Code.
 """
 import os
@@ -29,7 +31,7 @@ OUT_FILE = BASE + "5_Results/3_Merged/model_data.csv"
 
 HEAT_ID, HEAT_COL = "Plot_ID", "Heat_Set_Index"
 META_ID, META_COL = "Plot_ID", "Genotype"
-STAT = "mean"            # zonal statistic used for the features: mean or median
+STATS = ("sum", "mean", "median", "std", "variance", "min", "max", "range")   # as in index_zonalstat.csv
 BASELINE = "F1"
 MIN_PX = 50              # drop plot x flight rows with fewer plant pixels than this
 # -------------------------------------------------------------------------
@@ -65,12 +67,12 @@ df["Genotype"] = df["Genotype"].fillna(df["plot_no"])
 
 # SIVR: change of every feature from the baseline flight
 assert not df.duplicated(["plot_no", "Flight"]).any(), "Duplicated plot x flight rows"
-feat_cols = [c for c in df.columns if c.endswith(f"_{STAT}")]
+feat_cols = [c for c in df.columns if c.rsplit("_", 1)[-1] in STATS and c not in ("plot_px", "px_count")]
 base = df[df.Flight == BASELINE].set_index("plot_no")[feat_cols]
 x0 = base.reindex(df["plot_no"]).to_numpy()
 sivr = (df[feat_cols].to_numpy() - x0) / x0 * 100
 sivr[~np.isfinite(sivr)] = np.nan
-sivr_cols = [c[: -len(STAT) - 1] + "_SIVR" for c in feat_cols]
+sivr_cols = [c + "_SIVR" for c in feat_cols]
 df = pd.concat([df, pd.DataFrame(sivr, columns=sivr_cols, index=df.index)], axis=1)
 
 # classes: tertiles of the heat set index (per genotype if plot_meta.csv exists)
@@ -81,4 +83,4 @@ print(df.drop_duplicates("plot_no")["class"].value_counts(dropna=False).to_strin
 
 os.makedirs(os.path.dirname(OUT_FILE), exist_ok=True)
 df.to_csv(OUT_FILE, index=False)
-print(f"Written: {OUT_FILE}  ({len(df)} rows, {len(feat_cols)} features)")
+print(f"Written: {OUT_FILE}  ({len(df)} rows, {len(feat_cols)} feature statistics)")

@@ -9,7 +9,7 @@ For every flight and every plot polygon the script:
   2. keeps the pixels with NDVI above the threshold AND Green above Blue
      (removes soil, mulch, shadow and the blue marker lines),
   3. calculates the bands and all vegetation indices for every kept pixel,
-  4. writes mean, median and standard deviation per plot.
+  4. writes the statistics listed in STATS per plot (the count is the px_count column).
 
 Sub-plots (001a, 001b) are pooled at the pixel level into one plot (001).
 Output: one row per plot and flight, one column per index_stat.
@@ -45,7 +45,7 @@ ID_FIELD = "plot_id"        # text field with the plot ID (001, 002, 001a, 001b 
 BAND_INDEX = {"B": 1, "G": 2, "R": 3, "RE": 4, "NIR": 5}   # band order of the orthomosaic
 REFLECTANCE_SCALE = 32768   # 16-bit values / 32768 = reflectance; use 1 if already 0-1
 SHRINK_PX = 1               # shrink each polygon inward by this many pixels
-STATS = ("mean", "median", "std")
+STATS = ("sum", "mean", "median", "std", "variance", "min", "max", "range")   # count = px_count
 # -------------------------------------------------------------------------
 
 INDEX_NAMES = ["NRI", "NGI", "NBI", "NDVI", "ENDVI", "CVI", "EVI", "ExG", "GNDVI",
@@ -63,7 +63,7 @@ def plot_no(x):
 
 
 def compute_features(b):
-    """b: dict of reflectance arrays B, G, R, RE, NIR."""
+    """b: dict of reflectance arrays B, G, R, RE, NIR. Equations follow Table 3 of Li et al. 2025."""
     B, G, R, RE, NIR = b["B"], b["G"], b["R"], b["RE"], b["NIR"]
     s = R + G + B
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -121,6 +121,19 @@ def burn_polygon(geom, ds, srs, xoff, yoff, w, h):
     return mem.ReadAsArray().astype(bool)
 
 
+# same definitions as the QGIS Zonal Statistics tool (std and variance are population values)
+STAT_FUNCS = {
+    "sum": lambda c: c.sum(),
+    "mean": lambda c: c.mean(),
+    "median": lambda c: np.median(c),
+    "std": lambda c: c.std(),
+    "variance": lambda c: c.var(),
+    "min": lambda c: c.min(),
+    "max": lambda c: c.max(),
+    "range": lambda c: c.max() - c.min(),
+}
+
+
 def run_flight(flight, cfg):
     ds = gdal.Open(cfg["raster"])
     gt = ds.GetGeoTransform()
@@ -176,13 +189,12 @@ def run_flight(flight, cfg):
 
     rows = []
     for pid in sorted(plot_px):
-        v = np.vstack(pixels[pid]) if pid in pixels else np.empty((0, len(FEATURES)))
+        v = np.vstack(pixels[pid]).astype("float64") if pid in pixels else np.empty((0, len(FEATURES)))
         row = {"plot_no": pid, "Flight": flight, "plot_px": plot_px[pid], "px_count": len(v)}
         for j, name in enumerate(FEATURES):
             col = v[:, j]
-            row[f"{name}_mean"] = col.mean() if len(col) else np.nan
-            row[f"{name}_median"] = np.median(col) if len(col) else np.nan
-            row[f"{name}_std"] = col.std(ddof=1) if len(col) > 1 else np.nan
+            for st in STATS:
+                row[f"{name}_{st}"] = STAT_FUNCS[st](col) if len(col) else np.nan
         rows.append(row)
     print(f"[{flight}] {len(rows)} plots, NDVI threshold {thr}")
     return rows

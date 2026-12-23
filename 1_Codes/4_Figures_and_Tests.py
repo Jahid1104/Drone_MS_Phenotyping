@@ -102,11 +102,11 @@ def corr_table(cols, y, flight_list):
 
 
 panels = [("Feature vs SPAD", corr_table([f"{f}_{STAT}" for f in features], "SPAD", flights)),
-          ("SIVR vs SDR", corr_table([f"{f}_SIVR" for f in features], "SDR", later)),
+          ("SIVR vs SDR", corr_table([f"{f}_{STAT}_SIVR" for f in features], "SDR", later)),
           ("Feature vs heat set index", corr_table([f"{f}_{STAT}" for f in features], "heat_set_index", flights))]
 fig, axes = plt.subplots(1, 3, figsize=(15, 8))
 for ax, (title, tbl) in zip(axes, panels):
-    tbl.index = [i.rsplit("_", 1)[0] for i in tbl.index]
+    tbl.index = [i.split("_")[0] for i in tbl.index]
     sns.heatmap(tbl, vmin=-1, vmax=1, cmap="RdBu_r", ax=ax, cbar=ax is axes[-1])
     ax.set_title(title)
 plt.tight_layout()
