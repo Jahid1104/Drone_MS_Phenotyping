@@ -161,7 +161,7 @@ For every flight, the script:
 - reads `3_Orthomosaics/MS_<flight>_90ft.tif` and the `plots` table of `4_Plot_Polygons/MS_plots_<flight>.gpkg`,
 - shrinks each polygon inward by one pixel,
 - keeps the pixels with NDVI above the threshold **and** Green above Blue,
-- calculates the 5 bands and 21 indices for every kept pixel (Table 3 of Li et al. 2025: NRI, NGI, NBI, NDVI, ENDVI, CVI, EVI, ExG, GNDVI, MEVI, MSR, NDRE, SAVI, OSAVI, RVI, LCI, RECI, NCARI, RENDVI, GBNDVI, NIRENDVI; NDVIRE is left out because it has the same formula as NDRE),
+- calculates the 5 bands and 21 indices for every kept pixel (Table: NRI, NGI, NBI, NDVI, ENDVI, CVI, EVI, ExG, GNDVI, MEVI, MSR, NDRE, SAVI, OSAVI, RVI, LCI, RECI, NCARI, RENDVI, GBNDVI, NIRENDVI),
 - writes the statistics in `STATS` for each feature per plot, pooling the pixels of sub-plots.
 
 Writes `5_Results/1_Zonal_Stats/index_zonalstat.csv`: one row per plot and flight, with `plot_no`, `Flight`, `plot_px` (pixels in the shrunken polygons), `px_count` (kept plant pixels) and one column per feature and statistic (`NDVI_mean`, `NDVI_median`, `NDVI_std`, ...). The `px_count` divided by `plot_px` is the canopy cover.
