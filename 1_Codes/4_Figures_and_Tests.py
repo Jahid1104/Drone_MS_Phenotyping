@@ -49,7 +49,7 @@ def holm(p):
     return adj
 
 
-# ---- Fig: SPAD and SDR by class and flight
+# ---- SPAD and SDR by class and flight
 fig, axes = plt.subplots(1, 2, figsize=(11, 4))
 sns.violinplot(data=df, x="Flight", y="SPAD", hue="class", order=flights, hue_order=CLASSES,
                cut=0, inner="quartile", ax=axes[0])
@@ -75,7 +75,7 @@ for trait in ["SPAD", "SDR"]:
         rows.append(row)
 pd.DataFrame(rows).to_csv(OUT_DIR + "tests.csv", index=False)
 
-# ---- Fig: mean reflectance per band, by class and flight
+# ---- mean reflectance per band, by class and flight
 fig, axes = plt.subplots(1, len(flights), figsize=(3.8 * len(flights), 3.5), sharey=True)
 for ax, fl in zip(np.atleast_1d(axes), flights):
     sub = df[df.Flight == fl]
@@ -91,7 +91,7 @@ plt.savefig(OUT_DIR + "fig_reflectance.png", dpi=300)
 plt.close()
 
 
-# ---- Fig: correlation of every feature with SPAD, SDR and the heat set index
+# ---- correlation of every feature with SPAD, SDR and the heat set index
 def corr_table(cols, y, flight_list):
     out = pd.DataFrame(index=cols, columns=flight_list, dtype=float)
     for fl in flight_list:
