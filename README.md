@@ -11,7 +11,7 @@ The workflow runs in two places:
 
 Three tables go into the analysis: `index_zonalstat.csv` (made in Step 2), `spad.csv` (turned into `spad_decay.csv` in Step 3) and `heatsetindex.csv` (fruit set ratio, 0 to 1). Step 4 merges them.
 
-Author: Md Jahid Hasan Jone
+Author: Md. Jahid Hasan Jone
 
 ## Workflow
 
@@ -53,12 +53,21 @@ Drone_MS_Phenotyping/
 ├── 2_Input/
 │   ├── spad.csv
 │   ├── heatsetindex.csv
-│   └── plot_meta.csv          (optional)
+│   └── plot_meta.csv
 ├── 3_Orthomosaics/
-│   └── MS_F1_90ft.tif ... MS_F4_90ft.tif
+│   ├── MS_F1_90ft.tif
+│   ├── MS_F2_90ft.tif
+│   ├── MS_F3_90ft.tif
+│   └── MS_F4_90ft.tif
 ├── 4_Plot_Polygons/
-│   ├── MS_F1_90ft.qgz ... MS_F4_90ft.qgz
-│   └── MS_plots_F1.gpkg ... MS_plots_F4.gpkg
+│   ├── MS_F1_90ft.qgz
+│   ├── MS_F2_90ft.qgz
+│   ├── MS_F3_90ft.qgz
+│   ├── MS_F4_90ft.qgz
+│   ├── MS_plots_F1.gpkg
+│   ├── MS_plots_F2.gpkg
+│   ├── MS_plots_F3.gpkg
+│   └── MS_plots_F4.gpkg
 └── 5_Results/
     ├── 1_Zonal_Stats/         (index_zonalstat.csv)
     ├── 2_SPAD_Decay/          (spad_decay.csv)
@@ -74,7 +83,7 @@ mkdir -p Drone_MS_Phenotyping/{1_Codes,2_Input,3_Orthomosaics,4_Plot_Polygons} \
          Drone_MS_Phenotyping/5_Results/{1_Zonal_Stats,2_SPAD_Decay,3_Merged,4_Figures_and_Tests,5_Classification}
 ```
 
-The orthomosaics are the GCP-corrected GeoTIFFs from Metashape: 5 bands, 16-bit, no alpha band.
+The orthomosaics are the GCP-corrected GeoTIFFs from Metashape: 5 bands, 16-bit, no alpha band. The empty area around the mosaic can be filled with 0 or with 65535 (the maximum of the 16-bit range), depending on the export. The script treats both values as empty, in every band. A fill of 65535 shows up as a spike at NDVI 0 in the NDVI histogram, because NIR and Red are equal there.
 
 ## Before you run anything
 
@@ -118,7 +127,7 @@ The band order of the MicaSense camera as exported by Metashape is Blue, Green, 
 
 1. Project >> New >> Save As `4_Plot_Polygons/MS_F1_90ft.qgz`.
 2. Layer >> Add Layer >> Add Raster Layer >> `3_Orthomosaics/MS_F1_90ft.tif`. Double-click the layer >> Information: check the CRS and pixel size. The CRS must be projected in meters (for NC, UTM 17N, EPSG:32617). Set the project CRS to the same one with the CRS button at the bottom right.
-3. For a natural-color view: Layer Properties >> Symbology >> Render type: Multiband color >> Red band 3, Green band 5, Blue band 1 >> Min/Max: Cumulative count cut, 2 to 98% >> Apply.
+3. For a color view in which plants stand out: Layer Properties >> Symbology >> Render type: Multiband color >> Red band 3, Green band 5 (NIR), Blue band 1 (for a true natural-color view use Green band 2) >> Min/Max: Cumulative count cut, 2 to 98% >> Apply.
 4. Type an angle (for example `27`) in the Rotation box of the status bar so the plot rows run straight across the screen. This changes only the view.
 5. Layer >> Create Layer >> New GeoPackage Layer. Database: `4_Plot_Polygons/MS_plots_F1.gpkg`. Table name: `plots`. Geometry type: Polygon. CRS: same as the project. New field: `plot_id`, Text >> Add to Fields List >> OK.
 6. Select `plots` >> click the pencil (Toggle Editing). View >> Toolbars >> check Shape Digitizing Toolbar. Choose Rectangle from 3 points (distance) and draw each plot in three clicks: one corner, the other end of that side along the row, then a point on the far side. Enter the `plot_id` (`001`, `002`, `003a`, `003b`) in the form.
@@ -148,9 +157,9 @@ Do this once per flight before running the script.
 3. Preview a threshold: drag `MS_F1_NDVI` above the orthomosaic >> Layer Properties >> Symbology >> Singleband pseudocolor >> Interpolation: Discrete. Use the green + button to make two rows: Value `0.13` with Opacity 0%, and Value `inf` in red at 60% opacity. Pixels at or below the first value turn transparent and the kept pixels show in red over the image. Change the first value and compare.
 4. Write the chosen value into `ndvi_threshold` of that flight in `FLIGHTS`.
 
-The threshold has to sit above the highest value of soil, mulch and shadow and below the clean-leaf values. In our flight 1 samples, mulch was -0.10 to -0.06, shadow 0.07 to 0.16, bare soil with small weeds 0.15 to 0.28, edge leaves 0.35 to 0.43 and leaf centers 0.70 to 0.80. The script default is 0.13. The soil and shadow samples above read higher than 0.13, so they would be kept at that value; confirm in the preview that they are not kept at the value you choose. Use the same value in every flight unless an image clearly needs another one: senescing leaves have a lower NDVI, and a higher threshold in later flights would remove the leaves of the sensitive genotypes.
+The threshold has to sit above the highest value of soil, mulch and shadow and below the clean-leaf values. The script default is 0.13. Confirm in the preview that soil, mulch and shadow are not kept at the value you choose. Use the same value in every flight unless an image clearly needs another one: senescing leaves have a lower NDVI, and a higher threshold in later flights would remove the leaves of the sensitive genotypes.
 
-The Green-above-Blue rule in the script removes the blue marker lines, which have Blue above Green. Check this with Identify Features on a few pixels of a line in the orthomosaic.
+The Green-above-Blue rule in the script removes the blue marker lines (we used to separate plots from each other), which have Blue above Green. Check this with Identify Features on a few pixels of a line in the orthomosaic.
 
 ### Run the script
 
@@ -161,14 +170,38 @@ For every flight, the script:
 - reads `3_Orthomosaics/MS_<flight>_90ft.tif` and the `plots` table of `4_Plot_Polygons/MS_plots_<flight>.gpkg`,
 - shrinks each polygon inward by one pixel,
 - keeps the pixels with NDVI above the threshold **and** Green above Blue,
-- calculates the 5 bands and 21 indices for every kept pixel (Table: NRI, NGI, NBI, NDVI, ENDVI, CVI, EVI, ExG, GNDVI, MEVI, MSR, NDRE, SAVI, OSAVI, RVI, LCI, RECI, NCARI, RENDVI, GBNDVI, NIRENDVI),
+- calculates the 5 bands and 21 indices for every kept pixel (NRI, NGI, NBI, NDVI, ENDVI, CVI, EVI, ExG, GNDVI, MEVI, MSR, NDRE, SAVI, OSAVI, RVI, LCI, RECI, NCARI, RENDVI, GBNDVI, NIRENDVI),
 - writes the statistics in `STATS` for each feature per plot, pooling the pixels of sub-plots.
 
 Writes `5_Results/1_Zonal_Stats/index_zonalstat.csv`: one row per plot and flight, with `plot_no`, `Flight`, `plot_px` (pixels in the shrunken polygons), `px_count` (kept plant pixels) and one column per feature and statistic (`NDVI_mean`, `NDVI_median`, `NDVI_std`, ...). The `px_count` divided by `plot_px` is the canopy cover.
 
 The statistics are `sum`, `mean`, `median`, `std`, `variance`, `min`, `max` and `range`. The count is the `px_count` column, because every feature of a plot has the same pixels. They follow the definitions of the QGIS Zonal Statistics tool, so `std` and `variance` are population values. Steps 3 to 5 use the `mean`. Step 6 chooses which statistics to use for the classification.
 
-The normalized-difference indices do not depend on `REFLECTANCE_SCALE`. EVI, MEVI, SAVI and OSAVI do, so check whether Metashape calibrated the mosaic to reflectance. The reflectance panel was shot before flight only, which belongs in the methods as a limitation.
+### Check that the orthomosaic is calibrated to reflectance
+
+The ratio indices (NDVI, NDRE, GNDVI, RVI, CVI, ...) give the same result on raw or on calibrated values. The band values themselves, and EVI, MEVI, SAVI, OSAVI and NCARI, are only meaningful (and comparable between flights) on reflectance. If the mosaic was calibrated in Metashape and exported as 16-bit integers, 32768 equals a reflectance of 1 and the default `REFLECTANCE_SCALE = 32768` turns the bands into reflectance inside the script. Check this for every orthomosaic:
+
+1. **Data type.** In QGIS, double-click the orthomosaic >> Information. A calibrated mosaic is either Float32 with values from 0 to about 1 (`REFLECTANCE_SCALE = 1`), or UInt16 with 32768 meaning reflectance 1.0 (`REFLECTANCE_SCALE = 32768`).
+2. **Value range.** Paste this into the QGIS Python console (Plugins >> Python Console), with the path of your orthomosaic. It skips the empty area (0 or 65535) and prints the 0.1, 1, 50, 99 and 99.9 percentiles of each band:
+
+   ```python
+   from osgeo import gdal
+   import numpy as np
+   ds = gdal.Open("C:/.../Drone_MS_Phenotyping/3_Orthomosaics/MS_F1_90ft.tif")
+   for i, name in enumerate(["B", "G", "R", "RE", "NIR"], start=1):
+       a = ds.GetRasterBand(i).ReadAsArray(buf_xsize=ds.RasterXSize // 8, buf_ysize=ds.RasterYSize // 8).astype("float32")
+       fill = 100 * (a >= 65535).mean()
+       a = a[(a > 0) & (a < 65535)]
+       print(name, [int(np.percentile(a, q)) for q in (0.1, 1, 50, 99, 99.9)], "fill (0 or 65535):", round(fill, 2), "%")
+   ```
+
+   If the 99.9th percentile is roughly 15000 to 40000 and similar in all five bands, the values fit reflectance stored with 32768 = 1.0 (the brightest surface in the field is white mulch, which reflects about 0.55 to 0.65). A 99.9th percentile near 60000, or very different ranges between the bands, points to raw digital numbers.
+3. **Known surfaces.** Read a few pixels with Identify Features, divide by the scale and compare with what the surface should reflect: healthy leaf has Red below about 0.1, Green about 0.1 to 0.15 and NIR about 0.4 to 0.6; white mulch is high and nearly flat across the bands; bare soil rises from Blue to NIR.
+4. **A reflectance panel in the mosaic.** If a panel is visible, its pixel values divided by the scale should match the reflectance printed on the panel's calibration sheet for each band.
+5. **Same object in all flights.** Read about 20 white mulch pixels in each flight. With a working calibration they stay similar between flights. Large jumps between flights mean the illumination was not corrected.
+6. **In Metashape.** Calibration is done with Tools >> Calibrate Reflectance (panels and/or the sun sensor) before the orthomosaic is built. Check the project or the processing notes for that step; a mosaic built without it has raw values.
+
+If a mosaic is not calibrated, use only the ratio indices, leave out EVI, MEVI, SAVI, OSAVI and NCARI, and compare plots only within a flight. The reflectance panel was shot before the flight only, so changes in light during a flight are not corrected; state this as a limitation in the methods.
 
 ## Step 3: SPAD decay rate (`2_SPAD_Decay.py`)
 
@@ -178,7 +211,7 @@ Run `2_SPAD_Decay.py` in VS Code (open the file and use Run Python File, or run 
 python 2_SPAD_Decay.py
 ```
 
-Reads `2_Input/spad.csv`. For each plot and flight the SPAD decay rate is the percent change from flight 1 using following equation:
+Reads `2_Input/spad.csv`. For each plot and flight the SPAD decay rate is the percent change from flight 1 using the following equation:
 
 ```
 SDR = (SPAD_flight - SPAD_F1) / SPAD_F1 * 100
@@ -196,7 +229,7 @@ Run `3_Merge_Tables.py` in VS Code (open the file and use Run Python File, or ru
 python 3_Merge_Tables.py
 ```
 
-Reads `index_zonalstat.csv`, `spad_decay.csv` and `heatsetindex.csv` (and `plot_meta.csv` if it exists). It:
+Reads `index_zonalstat.csv`, `spad_decay.csv`, `heatsetindex.csv` and `plot_meta.csv`. It:
 
 - drops plot and flight rows with fewer than `MIN_PX` plant pixels,
 - merges the tables on `plot_no` and `Flight`,
@@ -244,10 +277,10 @@ Writes to `5_Results/5_Classification/`:
 
 - `stat_selection_<FEATS>.csv`: accuracy and kappa of each set of statistics in Part 1, and which one was chosen (per seed)
 - `model_results_<FEATS>.csv`: OA and kappa per flight, model, feature set and seed, with the statistics used (`stat_set`)
-- `selected_features_<FEATS>.csv`: the features kept by RFE (Table)
-- `fig_OA_<FEATS>.png`, `fig_kappa_<FEATS>.png`: accuracy and kappa by flight (Fig)
-- `fig_RFE_<FEATS>.png`: RFE cross-validation curves (Fig)
-- `fig_confusion_<FEATS>.png`: confusion matrices of the best RFE model (Fig)
+- `selected_features_<FEATS>.csv`: the features kept by RFE
+- `fig_OA_<FEATS>.png`, `fig_kappa_<FEATS>.png`: accuracy and kappa by flight
+- `fig_RFE_<FEATS>.png`: RFE cross-validation curves
+- `fig_confusion_<FEATS>.png`: confusion matrices of the best RFE model
 
 ## License
 
