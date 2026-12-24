@@ -1,5 +1,5 @@
 """
-Step 6: choose the zonal statistics, then classify plots into heat-tolerance classes
+Choose the zonal statistics, then classify plots into heat-tolerance classes
 (sensitive / medium / tolerant).
 
 Part 1 - choose the statistics. For every split, the script compares sets of zonal statistics
@@ -192,7 +192,7 @@ pd.DataFrame(chosen).to_csv(f"{OUT_DIR}selected_features_{tag}.csv", index=False
 summary = res.groupby(["Flight", "model", "features"], as_index=False)[["OA", "kappa"]].mean()
 print(summary.round(2).to_string(index=False))
 
-# OA and kappa by flight (Fig)
+# OA and kappa by flight
 for metric in ["OA", "kappa"]:
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.5), sharey=True)
     for ax, fs in zip(axes, ["all", "RFE"]):
@@ -202,7 +202,7 @@ for metric in ["OA", "kappa"]:
     plt.savefig(f"{OUT_DIR}fig_{metric}_{tag}.png", dpi=300)
     plt.close()
 
-# RFE curves (Fig)
+# RFE curves
 fig, axes = plt.subplots(1, len(flights), figsize=(4 * len(flights), 3.5), sharey=True)
 axes = np.atleast_1d(axes)
 for ax, flight in zip(axes, flights):
@@ -217,7 +217,7 @@ plt.tight_layout()
 plt.savefig(f"{OUT_DIR}fig_RFE_{tag}.png", dpi=300)
 plt.close()
 
-# confusion matrices of the best RFE model (Fig)
+# confusion matrices of the best RFE model
 best = summary[summary.features == "RFE"].sort_values("kappa", ascending=False).iloc[0]
 fig, axes = plt.subplots(1, 4, figsize=(14, 3.5))
 for ax, name in zip(axes, ["DT", "RF", "SVM", "LR"]):
