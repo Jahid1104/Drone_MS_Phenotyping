@@ -177,7 +177,8 @@ def run_flight(flight, cfg):
         plot_px[pid] = plot_px.get(pid, 0) + int(inside.sum())
 
         bands = {k: arr[i - 1] / REFLECTANCE_SCALE for k, i in BAND_INDEX.items()}
-        valid = inside & np.all(arr[[i - 1 for i in band_ids]] > 0, axis=0)   # 0 = outside the mosaic
+        raw = arr[[i - 1 for i in band_ids]]
+        valid = inside & np.all((raw > 0) & (raw < 65535), axis=0)   # 0 or 65535 = empty area or saturated
         with np.errstate(divide="ignore", invalid="ignore"):
             ndvi = (bands["NIR"] - bands["R"]) / (bands["NIR"] + bands["R"])
         keep = valid & (ndvi > thr) & (bands["G"] > bands["B"])
