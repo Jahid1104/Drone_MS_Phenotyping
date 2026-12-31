@@ -6,33 +6,36 @@ The workflow runs in two places:
 
 | Where | What runs there |
 | --- | --- |
-| QGIS | Step 1 (plot polygons, by hand) and Step 2 (`1_Zonal_Stats_QGIS.py`, in the QGIS Python console) |
-| VS Code | Every other Python script: Steps 3 to 6 |
+| Field and Agisoft Metashape | Steps 1 and 2 (image collection and orthomosaics, by hand) |
+| QGIS | Step 3 (plot polygons, by hand) and Step 4 (`1_Zonal_Stats_QGIS.py`, in the QGIS Python console) |
+| VS Code | Every other Python script: Steps 5 to 8 |
 
-Three tables go into the analysis: `index_zonalstat.csv` (made in Step 2), `spad.csv` (turned into `spad_decay.csv` in Step 3) and `heatsetindex.csv` (fruit set ratio, 0 to 1). Step 4 merges them.
+Three tables go into the analysis: `index_zonalstat.csv` (made in Step 4), `spad.csv` (turned into `spad_decay.csv` in Step 5) and `heatsetindex.csv` (fruit set ratio, 0 to 1). Step 6 merges them.
 
-Author: Md. Jahid Hasan Jone
+Author: [Md. Jahid Hasan Jone](https://sites.google.com/view/jone-mjh/)
 
 ## Workflow
 
 | Step | Script | What it does |
 | --- | --- | --- |
-| 1 | QGIS, by hand | Draws one polygon per plot on the flight 1 orthomosaic, then copies and adjusts the polygons for flights 2 to 4 |
-| 2 | `1_Zonal_Stats_QGIS.py` | Shrinks each polygon, keeps plant pixels (NDVI and Green above Blue), calculates 5 bands and 21 indices per pixel, and writes 8 statistics per plot and flight to `index_zonalstat.csv` |
-| 3 | `2_SPAD_Decay.py` | Calculates the SPAD decay rate (SDR) of each flight against flight 1 for every plot |
-| 4 | `3_Merge_Tables.py` | Merges the three tables, calculates the change rate of every feature statistic from flight 1 (SIVR) and assigns sensitive, moderate and tolerant classes from the heat set index |
-| 5 | `4_Figures_and_Tests.py` | SPAD and SDR by class (violin plots), reflectance curves, correlation heat maps, Kruskal-Wallis and pairwise tests |
-| 6 | `5_Classification.py` | Uses the plot mean of each feature by default (other statistics can be compared on the training data), then runs DT, RF, SVM and LR classifiers with grid search and recursive feature elimination; overall accuracy, kappa and confusion matrices |
+| 1 | Drone, by hand | Collects the images in the field |
+| 2 | Agisoft Metashape, by hand | Builds a GCP-corrected orthomosaic for each flight |
+| 3 | QGIS, by hand | Draws one polygon per plot on the flight 1 orthomosaic, then copies and adjusts the polygons for flights 2 to 4 |
+| 4 | `1_Zonal_Stats_QGIS.py` | Shrinks each polygon, keeps plant pixels (NDVI and Green above Blue), calculates 5 bands and 21 indices per pixel, and writes 8 statistics per plot and flight to `index_zonalstat.csv` |
+| 5 | `2_SPAD_Decay.py` | Calculates the SPAD decay rate (SDR) of each flight against flight 1 for every plot |
+| 6 | `3_Merge_Tables.py` | Merges the three tables, calculates the change rate of every feature statistic from flight 1 (SIVR) and assigns sensitive, moderate and tolerant classes from the heat set index |
+| 7 | `4_Figures_and_Tests.py` | SPAD and SDR by class (violin plots), reflectance curves, correlation heat maps, Kruskal-Wallis and pairwise tests |
+| 8 | `5_Classification.py` | Uses the plot mean of each feature by default (other statistics can be compared on the training data), then runs DT, RF, SVM and LR classifiers with grid search and recursive feature elimination; overall accuracy, kappa and confusion matrices |
 
 ## Requirements
 
-### QGIS (Steps 1 and 2)
+### QGIS (Steps 3 and 4)
 
 QGIS 4.4.0. It ships with Python, numpy and GDAL, so nothing needs to be installed for `1_Zonal_Stats_QGIS.py`.
 
 ### Python (VS Code, on your computer)
 
-Python 3.9 or newer, with the Python extension in VS Code. Steps 3 to 6 need:
+Python 3.9 or newer, with the Python extension in VS Code. Steps 5 to 8 need:
 
 ```bash
 pip install pandas numpy scipy matplotlib seaborn scikit-learn
@@ -60,6 +63,10 @@ Drone_MS_Phenotyping/
 │   ├── MS_F3_90ft.tif
 │   └── MS_F4_90ft.tif
 ├── 4_Plot_Polygons/
+│   ├── MS_F1_NDVI.tif
+│   ├── MS_F2_NDVI.tif
+│   ├── MS_F3_NDVI.tif
+│   ├── MS_F4_NDVI.tif
 │   ├── MS_F1_90ft.qgz
 │   ├── MS_F2_90ft.qgz
 │   ├── MS_F3_90ft.qgz
@@ -73,7 +80,19 @@ Drone_MS_Phenotyping/
     ├── 2_SPAD_Decay/          (spad_decay.csv)
     ├── 3_Merged/              (model_data.csv)
     ├── 4_Figures_and_Tests/
+    │   ├── fig_spad_sdr_by_class.png
+    │   ├── fig_reflectance.png
+    │   ├── fig_correlations.png
+    │   └── tests.csv
     └── 5_Classification/
+        ├── fig7_RFE.png
+        ├── fig8_confusion.png
+        ├── fig9_OA_kappa.png
+        ├── table4_selected_features.csv
+        ├── model_results.csv
+        ├── confusion_metrics.csv
+        ├── rfe_scores.csv
+        └── stat_selection.csv   (only if STATS_USED = None)
 ```
 
 To create all the folders at once, run this once from the directory where you want the project:
@@ -84,6 +103,73 @@ mkdir -p Drone_MS_Phenotyping/{1_Codes,2_Input,3_Orthomosaics,4_Plot_Polygons} \
 ```
 
 The orthomosaics are the GCP-corrected GeoTIFFs from Metashape: 5 bands, 16-bit, no alpha band. The empty area around the mosaic can be filled with 0 or with 65535 (the maximum of the 16-bit range), depending on the export. The script treats both values as empty, in every band. A fill of 65535 shows up as a spike at NDVI 0 in the NDVI histogram, because NIR and Red are equal there.
+
+## Step 1: Drone image collection
+
+Drone: DJI Matrice 350 RTK. Camera: MicaSense RedEdge-P (five multispectral bands and one panchromatic band). Flight app: DJI Pilot 2.
+
+We flew at 4, 6, 8 and 10 weeks after transplanting (flights F1 to F4). Each date included RGB images at 60 ft and 90 ft, thermal images at 90 ft and multispectral (MS) images at 90 ft. The steps below are for the MS flight.
+
+**Before the flight**
+
+1. Check the weather. Fly in low wind and steady light (clear sky or even cloud).
+2. Charge the drone, controller and camera batteries. Put an empty memory card in the camera.
+3. Place 4 ground control points (GCPs), one at each corner of the field.
+4. Record the coordinates of each GCP in UTM 17N (EPSG:32617) and save them as `gcp.csv` with the columns `label, easting, northing, altitude`. Keep the GCPs in the same places for all flights.
+
+**Camera setup**
+
+5. Mount the MicaSense camera on the drone and power it on.
+6. On a phone or laptop, connect to the camera's Wi-Fi and open `192.168.10.254` in a browser.
+7. Open the settings. Choose automatic capture in overlap mode, set the overlap to 80% and the target altitude to the flight altitude (90 ft), and save.
+8. Place the reflectance panel flat on the ground. Hold the drone about 1 m above it without casting a shadow on it, and capture the panel image.
+
+**Flight plan (DJI Pilot 2)**
+
+9. Power on the controller and the drone, then open **DJI Pilot 2**.
+10. Tap **Flight Route** >> **+** >> **Create a Route** >> **Area Route**.
+11. Tap the map to mark the corners of the flight area. Include all 4 GCPs and leave a margin outside the plots. Tap the checkmark.
+12. Select the aircraft (Matrice 350 RTK). For the camera, select **Custom Camera** and enter the values from your sensor's integration guide. For the RedEdge-P multispectral bands: sensor 5.02 x 3.75 mm, image 1456 x 1088 pixels, focal length 5.5 mm.
+13. Set **Route Altitude** to 27.4 m (90 ft) above the takeoff point.
+14. Open **Advanced Settings** and set front overlap to 80% and side overlap to 75%.
+15. Tap **Save**.
+
+**Flight**
+
+16. Check the battery, GPS and RTK status.
+17. Open the saved route, tap the start (play) button, go through the checklist and start the flight.
+18. After landing, open the camera's memory card and check that the images are sharp and cover the whole field.
+19. Copy the images to a folder named by flight, for example `F1_MS_90ft`. Include the panel images.
+
+## Step 2: GCP-corrected orthomosaics (Agisoft Metashape)
+
+These steps use Metashape Professional 2.x. Do them once for each flight.
+
+**Add and calibrate the photos**
+
+1. Open Metashape >> File >> Save As >> `MS_F1_90ft.psx`.
+2. Workflow >> Add Photos >> open the `F1_MS_90ft` folder >> select the files of the five multispectral bands (names ending `_1` to `_5`) >> Open >> Multi-camera system >> OK. Leave out the panchromatic files (`_6`).
+3. Tools >> Calibrate Reflectance >> Locate Panels. Click Select Panel and load or type the reflectance values of your panel for each band. Check Use reflectance panels. Check Use sun sensor if the camera had a light sensor. Click OK.
+4. Workflow >> Align Photos >> Accuracy: High >> check Generic preselection and Reference preselection >> OK.
+
+**Add the GCPs**
+
+5. Open the Reference pane (View >> Reference) and click Import Reference. Select `gcp.csv`.
+6. Choose WGS 84 / UTM zone 17N (EPSG:32617). Match the columns to label, easting, northing and altitude >> OK. Click **Yes to All** when asked to create new markers.
+7. In the Reference pane, right-click a GCP >> Filter Photos by Markers.
+8. Double-click a photo and drag the marker to the center of the GCP. The flag turns green. Do this in at least 5 photos for each GCP.
+9. Repeat steps 7 and 8 for all GCPs.
+10. In the Reference pane, select all cameras >> right-click >> Uncheck. Keep the GCPs checked.
+11. Click Optimize Cameras (wand icon) >> keep the default settings >> OK.
+12. Check the marker error at the bottom of the Reference pane. If one GCP has a much larger error than the others, correct its marker position and optimize again.
+
+**Build and export**
+
+13. Workflow >> Build Point Cloud >> Quality: Medium >> Depth filtering: Mild >> OK.
+14. Workflow >> Build DEM >> Source data: Point cloud >> CRS: WGS 84 / UTM zone 17N (EPSG:32617) >> OK.
+15. Workflow >> Build Orthomosaic >> Surface: DEM >> Blending mode: Mosaic >> check Enable hole filling >> OK.
+16. File >> Export >> Export Orthomosaic >> Export JPEG/TIFF/PNG. Set CRS to EPSG:32617 and Raster transform to None. Uncheck Write alpha channel >> Export. Save as `3_Orthomosaics/MS_F1_90ft.tif`.
+17. Repeat for flights 2 to 4 (`MS_F2_90ft.tif`, `MS_F3_90ft.tif`, `MS_F4_90ft.tif`).
 
 ## Before you run anything
 
@@ -107,9 +193,9 @@ The orthomosaics are the GCP-corrected GeoTIFFs from Metashape: 5 bands, 16-bit,
 
 Plots are numbered 001 to 516. In QGIS, a plot that has to be drawn as two polygons gets a letter, for example `001a` and `001b`. In the field, such a plot was measured as one plot, so `spad.csv` and `heatsetindex.csv` have one row for `001` (one SPAD value, the total number of plants, one heat set index). Write the plot ID the same way in the `plot_id` field of the QGIS polygons, in `spad.csv` and in `heatsetindex.csv`. A prefix such as `26HS001` is fine. The scripts keep the number at the end of the ID (`26HS001a` becomes `001`), so a trailing `a` or `b` joins the polygon to its plot in the field tables.
 
-Every output has one row per plot (or per plot and flight). In Step 2 the pixels of `001a` and `001b` are pooled into one set, so a larger polygon counts for more, and the statistics are calculated on the pooled pixels. Nothing else needs to be combined by hand.
+Every output has one row per plot (or per plot and flight). In Step 4 the pixels of `001a` and `001b` are pooled into one set, so a larger polygon counts for more, and the statistics are calculated on the pooled pixels. Nothing else needs to be combined by hand.
 
-If your field sheets also list the sub-plots as separate rows, Steps 3 and 4 merge them: SPAD as a mean weighted by `n_plants`, `n_plants` as a sum, and the heat set index as a mean.
+If your field sheets also list the sub-plots as separate rows, Steps 5 and 6 merge them: SPAD as a mean weighted by `n_plants`, `n_plants` as a sum, and the heat set index as a mean.
 
 The input tables:
 
@@ -117,9 +203,9 @@ The input tables:
 | --- | --- | --- |
 | `spad.csv` | `Plot_ID`, `Flight`, `n_plants`, `SPAD` | One row per plot and flight; flights written `F1` to `F4` |
 | `heatsetindex.csv` | `Plot`, `Heat_Set_Index` | Fruit set ratio, 0 to 1; higher means more heat tolerant |
-| `plot_meta.csv` (optional) | `Plot_ID`, `Genotype` | Needed if a genotype has more than one plot; see Step 6 |
+| `plot_meta.csv` (optional) | `Plot_ID`, `Genotype` | Needed if a genotype has more than one plot; see Step 8 |
 
-## Step 1: Orthomosaics and plot polygons (QGIS)
+## Step 3: Orthomosaics and plot polygons (QGIS)
 
 The band order of the MicaSense camera as exported by Metashape is Blue, Green, Red, RedEdge, NIR (bands 1 to 5). Confirm it once with Identify Features on a healthy leaf: NIR is the highest value and RedEdge sits between Red and NIR.
 
@@ -141,13 +227,13 @@ The band order of the MicaSense camera as exported by Metashape is Blue, Green, 
 11. Do not create a new layer. Layer >> Add Layer >> Add Vector Layer >> `MS_plots_F2.gpkg` >> Add. Rename the layer to `plots` and style it (right-click `plots` in the flight 1 project >> Styles >> Copy Style >> All Style Categories, then Paste Style here).
 12. Move the boundaries onto the new orthomosaic with the Vertex Tool. Do not delete or redraw polygons and do not change `plot_id`. Save the edits and the project.
 
-## Step 2: Plant mask and zonal statistics (`1_Zonal_Stats_QGIS.py`)
+## Step 4: Plant mask and zonal statistics (`1_Zonal_Stats_QGIS.py`)
 
 ### Choose the NDVI threshold for each flight
 
 Do this once per flight before running the script.
 
-1. Raster >> Raster Calculator. Output layer: `MS_F1_NDVI.tif`, format GeoTIFF. Click `MS_F1_90ft@1` in the Raster Bands list, then Selected Layer Extent. Expression:
+1. Raster >> Raster Calculator. Output layer: `4_Plot_Polygons/MS_F1_NDVI.tif`, format GeoTIFF. Click `MS_F1_90ft@1` in the Raster Bands list, then Selected Layer Extent. Expression:
 
    ```
    ("MS_F1_90ft@5" - "MS_F1_90ft@3") / ("MS_F1_90ft@5" + "MS_F1_90ft@3")
@@ -175,7 +261,7 @@ For every flight, the script:
 
 Writes `5_Results/1_Zonal_Stats/index_zonalstat.csv`: one row per plot and flight, with `plot_no`, `Flight`, `plot_px` (pixels in the shrunken polygons), `px_count` (kept plant pixels) and one column per feature and statistic (`NDVI_mean`, `NDVI_median`, `NDVI_std`, ...). The `px_count` divided by `plot_px` is the canopy cover.
 
-The statistics are `sum`, `mean`, `median`, `std`, `variance`, `min`, `max` and `range`. The count is the `px_count` column, because every feature of a plot has the same pixels. They follow the definitions of the QGIS Zonal Statistics tool, so `std` and `variance` are population values. Steps 3 to 5 use the `mean`. Step 6 also uses the `mean` by default and can compare other statistics if `STATS_USED = None`.
+The statistics are `sum`, `mean`, `median`, `std`, `variance`, `min`, `max` and `range`. The count is the `px_count` column, because every feature of a plot has the same pixels. They follow the definitions of the QGIS Zonal Statistics tool, so `std` and `variance` are population values. Steps 5 to 7 use the `mean`. Step 8 also uses the `mean` by default and can compare other statistics if `STATS_USED = None`.
 
 ### Check that the orthomosaic is calibrated to reflectance
 
@@ -203,7 +289,7 @@ The ratio indices (NDVI, NDRE, GNDVI, RVI, CVI, ...) give the same result on raw
 
 If a mosaic is not calibrated, use only the ratio indices, leave out EVI, MEVI, SAVI, OSAVI and NCARI, and compare plots only within a flight. The reflectance panel was shot before the flight only, so changes in light during a flight are not corrected; state this as a limitation in the methods.
 
-## Step 3: SPAD decay rate (`2_SPAD_Decay.py`)
+## Step 5: SPAD decay rate (`2_SPAD_Decay.py`)
 
 Run `2_SPAD_Decay.py` in VS Code (open the file and use Run Python File, or run this in the VS Code terminal):
 
@@ -221,7 +307,7 @@ A negative SDR is a decline, and SDR is 0 at flight 1. The script prints the plo
 
 Writes `5_Results/2_SPAD_Decay/spad_decay.csv` with `plot_no`, `Flight`, `n_plants`, `SPAD` and `SDR`.
 
-## Step 4: Merge the three tables (`3_Merge_Tables.py`)
+## Step 6: Merge the three tables (`3_Merge_Tables.py`)
 
 Run `3_Merge_Tables.py` in VS Code (open the file and use Run Python File, or run this in the VS Code terminal):
 
@@ -238,7 +324,7 @@ Reads `index_zonalstat.csv`, `spad_decay.csv`, `heatsetindex.csv` and `plot_meta
 
 Writes `5_Results/3_Merged/model_data.csv`. The paper does not say how it assigned its three heat-tolerance types, so these cutoffs are our choice. Features close to zero or negative (NCARI most of all) give unstable percent changes, so look at the `_SIVR` columns before modeling. Changes of `std`, `variance` and `range` are only meaningful when the baseline value is not close to zero.
 
-## Step 5: Figures and tests (`4_Figures_and_Tests.py`)
+## Step 7: Figures and tests (`4_Figures_and_Tests.py`)
 
 Run `4_Figures_and_Tests.py` in VS Code (open the file and use Run Python File, or run this in the VS Code terminal):
 
@@ -253,7 +339,7 @@ Reads `5_Results/3_Merged/model_data.csv`. Writes to `5_Results/4_Figures_and_Te
 - `fig_correlations.png`: correlation of every feature with SPAD, of every SIVR with SDR, and of every feature with the heat set index
 - `tests.csv`: Kruskal-Wallis test per flight and pairwise Mann-Whitney tests with Holm correction
 
-## Step 6: Classification (`5_Classification.py`)
+## Step 8: Classification (`5_Classification.py`)
 
 Run `5_Classification.py` in VS Code (open the file and use Run Python File, or run this in the VS Code terminal):
 
