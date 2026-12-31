@@ -18,9 +18,9 @@ Author: [Md. Jahid Hasan Jone](https://sites.google.com/view/jone-mjh/)
 
 | Step | Script | What it does |
 | --- | --- | --- |
-| 1 | Drone | Collects the images in the field |
-| 2 | Agisoft Metashape | Builds a GCP-corrected orthomosaic for each flight |
-| 3 | QGIS | Draws one polygon per plot on the flight 1 orthomosaic, then copies and adjusts the polygons for flights 2 to 4 |
+| 1 | Drone, by hand | Collects the images in the field |
+| 2 | Agisoft Metashape, by hand | Builds a GCP-corrected orthomosaic for each flight |
+| 3 | QGIS, by hand | Draws one polygon per plot on the flight 1 orthomosaic, then copies and adjusts the polygons for flights 2 to 4 |
 | 4 | `1_Zonal_Stats_QGIS.py` | Shrinks each polygon, keeps plant pixels (NDVI and Green above Blue), calculates 5 bands and 21 indices per pixel, and writes 8 statistics per plot and flight to `index_zonalstat.csv` |
 | 5 | `2_SPAD_Decay.py` | Calculates the SPAD decay rate (SDR) of each flight against flight 1 for every plot |
 | 6 | `3_Merge_Tables.py` | Merges the three tables, calculates the change rate of every feature statistic from flight 1 (SIVR) and assigns sensitive, moderate and tolerant classes from the heat set index |
@@ -28,6 +28,10 @@ Author: [Md. Jahid Hasan Jone](https://sites.google.com/view/jone-mjh/)
 | 8 | `5_Classification.py` | Uses the plot mean of each feature by default (other statistics can be compared on the training data), then runs DT, RF, SVM and LR classifiers with grid search and recursive feature elimination; overall accuracy, kappa and confusion matrices |
 
 ## Requirements
+
+### Agisoft Metashape (Step 2)
+
+Agisoft Metashape Professional 2.x (licensed). Used to build the GCP-corrected orthomosaics.
 
 ### QGIS (Steps 3 and 4)
 
